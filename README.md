@@ -82,7 +82,7 @@ pytest
 ruff check .
 ```
 
-Adminer (interface web de la base) : http://localhost:8080 — système *PostgreSQL*, serveur `db`.
+Adminer (interface web de la base) : http://localhost:8081 — système *PostgreSQL*, serveur `db`.
 
 ## 5. Données
 
