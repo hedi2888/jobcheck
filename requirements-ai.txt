@@ -1,0 +1,6 @@
+# Dépendances de l'ingestion et de la recherche (pas installées dans la CI)
+-r requirements.txt
+sentence-transformers>=3.0
+psycopg[binary]>=3.2
+pgvector>=0.3
+tabulate>=0.9
