@@ -63,8 +63,13 @@ CREATE TABLE IF NOT EXISTS offer_chunks (
     UNIQUE (job_id, chunk_strategy, chunk_index)
 );
 
-CREATE INDEX IF NOT EXISTS idx_offer_chunks_embedding
-    ON offer_chunks USING hnsw (embedding vector_cosine_ops);
+-- Un index HNSW PAR stratégie : un index unique renverrait les chunks les plus proches toutes
+-- stratégies confondues, puis le filtre chunk_strategy les éliminerait (post-filtrage).
+DROP INDEX IF EXISTS idx_offer_chunks_embedding;
+CREATE INDEX IF NOT EXISTS idx_offer_chunks_embedding_256
+    ON offer_chunks USING hnsw (embedding vector_cosine_ops) WHERE chunk_strategy = 'tokens_256';
+CREATE INDEX IF NOT EXISTS idx_offer_chunks_embedding_512
+    ON offer_chunks USING hnsw (embedding vector_cosine_ops) WHERE chunk_strategy = 'tokens_512';
 CREATE INDEX IF NOT EXISTS idx_offer_chunks_tsv ON offer_chunks USING gin (content_tsv);
 CREATE INDEX IF NOT EXISTS idx_offer_chunks_strategy ON offer_chunks (chunk_strategy);
 """
