@@ -10,6 +10,7 @@ Usage :
     python -m scripts.ingest                         # les deux stratégies
     python -m scripts.ingest --strategy tokens_256   # une seule
     python -m scripts.ingest --reset                 # vide les tables avant
+    python -m scripts.ingest --schema-only           # met à jour tables et index, sans réingérer
 """
 
 from __future__ import annotations
@@ -112,7 +113,14 @@ def main() -> None:
     parser.add_argument("--strategy", choices=list(STRATEGIES), help="une seule stratégie (défaut : toutes)")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--reset", action="store_true", help="vide job_offers et offer_chunks avant l'ingestion")
+    parser.add_argument("--schema-only", action="store_true", help="met à jour tables et index, sans réingérer")
     args = parser.parse_args()
+
+    if args.schema_only:
+        with connect() as conn:
+            create_schema(conn)
+        print("Schéma et index mis à jour (aucune donnée modifiée).")
+        return
 
     from sentence_transformers import SentenceTransformer
 
