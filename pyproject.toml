@@ -1,0 +1,16 @@
+[project]
+name = "jobcheck"
+version = "0.1.0"
+description = "Détection d'offres d'emploi frauduleuses par RAG — Projet Fédérateur"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "backend/tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]

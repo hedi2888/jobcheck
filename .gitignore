@@ -1,0 +1,30 @@
+# --- Secrets ---
+.env
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# --- Données ---
+# Le CSV Kaggle complet (~50 Mo) n'est pas commité : voir data/raw/README.md.
+data/raw/fake_job_postings.csv
+data/raw/*.zip
+# Fichiers générés par scripts/prepare_data.py (reproductibles)
+data/processed/*.csv
+
+# --- Node / frontend ---
+node_modules/
+dist/
+
+# --- Éditeurs / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
