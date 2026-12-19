@@ -1,6 +1,7 @@
 """Signaux d'alerte et score de risque, calculés SANS LLM (reproductibles et testables).
 
 score = 0,75 x part pondérée de fraudes parmi les voisines + 0,25 x score des signaux
+règle métier : une demande de paiement au candidat impose un score d'au moins 0,60 (niveau élevé)
 niveau : faible (< 0,35) | moyen (< 0,60) | eleve (>= 0,60)
 """
 
@@ -14,6 +15,9 @@ NEIGHBOUR_WEIGHT = 0.75
 SIGNAL_WEIGHT = 0.25
 LEVEL_THRESHOLDS = (("faible", 0.35), ("moyen", 0.60))
 FRAUD_THRESHOLD = 0.50  # au-delà, l'offre est classée "suspecte" pour les métriques
+# Signaux assez graves pour imposer un score minimum, quelles que soient les voisines :
+# demander de l'argent à un candidat est l'indice le plus fiable d'une arnaque à l'emploi.
+SCORE_FLOORS = {"payment_request": 0.60}
 
 
 @dataclass(frozen=True)
@@ -110,5 +114,6 @@ def risk_level(score: float) -> str:
 def risk_score(fraud_labels: Sequence[bool], signals: Sequence[Signal]) -> tuple[float, str]:
     """Combine les voisines et les signaux en un score entre 0 et 1, et son niveau."""
     score = NEIGHBOUR_WEIGHT * neighbour_fraud_share(fraud_labels) + SIGNAL_WEIGHT * signal_score(signals)
-    score = round(min(1.0, max(0.0, score)), 3)
+    floor = max((SCORE_FLOORS.get(s.code, 0.0) for s in signals), default=0.0)
+    score = round(min(1.0, max(0.0, score, floor)), 3)
     return score, risk_level(score)

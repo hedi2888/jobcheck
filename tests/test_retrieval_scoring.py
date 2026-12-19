@@ -130,3 +130,15 @@ def test_same_input_gives_same_score():
 @pytest.mark.parametrize(("score", "level"), [(0.0, "faible"), (0.34, "faible"), (0.35, "moyen"), (0.6, "eleve")])
 def test_risk_levels(score, level):
     assert risk_level(score) == level
+
+
+def test_payment_request_forces_high_risk_even_with_legit_neighbours():
+    signals = detect_signals("Payez 50 dinars de frais de dossier pour réserver votre place.")
+    score, level = risk_score([False] * 10, signals)
+    assert score == 0.60 and level == "eleve"
+
+
+def test_other_signals_do_not_force_high_risk():
+    text = " ".join(["Work from home with a detailed job description for our support team."] * 10)
+    score, level = risk_score([False] * 10, detect_signals(text))
+    assert level == "faible"

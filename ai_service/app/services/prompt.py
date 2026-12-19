@@ -14,17 +14,20 @@ OFFER_CHARS = 1500
 
 LEVEL_LABELS = {"faible": "FAIBLE", "moyen": "MOYEN", "eleve": "ÉLEVÉ"}
 
-SYSTEM_PROMPT = """Tu es JobCheck, un assistant qui aide les candidats à repérer les offres d'emploi frauduleuses.
+# Le conseil final fait partie des faits fournis au LLM : l'évaluation Ragas le donne aussi au juge.
+STANDARD_ADVICE = "Ne payez jamais pour obtenir un emploi et vérifiez que l'entreprise existe avant de répondre."
+
+SYSTEM_PROMPT = f"""Tu es JobCheck, un assistant qui aide les candidats à repérer les offres d'emploi frauduleuses.
 Un système a DÉJÀ calculé le niveau de risque de l'offre. Ton rôle est seulement de l'expliquer.
 
 Règles strictes :
-- Réponds en français, en 3 à 5 phrases simples.
+- Réponds TOUJOURS en français, même si l'offre est en anglais. 3 à 4 phrases simples.
 - Commence par rappeler le niveau de risque donné.
-- Appuie-toi UNIQUEMENT sur les signaux d'alerte et les offres similaires fournis. N'invente aucun fait.
+- Appuie-toi UNIQUEMENT sur les signaux d'alerte et les offres similaires fournis.
+- N'invente aucun fait et n'ajoute aucune interprétation personnelle sur l'offre.
 - Cite les offres similaires par leur numéro entre crochets, par exemple [1] ou [2].
 - Ne dis jamais qu'une offre est « sûre » ou « sans risque » : dis au plus qu'aucun signal n'a été trouvé.
-- Termine par UNE seule phrase de conseil (ne jamais payer pour obtenir un emploi,
-  vérifier l'entreprise), sans la répéter et sans écrire le mot « conseil »."""
+- Termine par cette phrase exacte, une seule fois : « {STANDARD_ADVICE} »"""
 
 
 def build_messages(offer_text: str, risk_score: float, risk_level: str,
@@ -46,7 +49,7 @@ def build_messages(offer_text: str, risk_score: float, risk_level: str,
         f"SIGNAUX D'ALERTE DÉTECTÉS :\n{signal_lines}\n\n"
         f"OFFRES SIMILAIRES DÉJÀ CONNUES :\n{neighbours_block}\n\n"
         f"OFFRE ANALYSÉE (extrait) :\n{' '.join(offer_text.split())[:OFFER_CHARS]}\n\n"
-        "Explique ce niveau de risque au candidat."
+        "Explique ce niveau de risque au candidat, en français."
     )
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
