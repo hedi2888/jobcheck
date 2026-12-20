@@ -14,6 +14,7 @@ TEST_CSV = ROOT / "data" / "processed" / "offers_test.csv"
 
 # ---------- Tests unitaires (sans fichier de données) ----------
 
+
 def test_clean_text_removes_html_and_spaces():
     assert clean_text("<p>Hello&nbsp;<b>world</b></p>   !") == "Hello world !"
 
@@ -31,12 +32,27 @@ def test_clean_text_replaces_anonymised_markers():
 def _fake_offers(n_fraud: int = 20, n_legit: int = 80) -> pd.DataFrame:
     rows = []
     for i in range(n_fraud + n_legit):
-        rows.append({
-            "job_id": i, "title": f"Job {i}", "company_profile": "", "description": f"<p>Desc {i}</p>",
-            "requirements": "", "benefits": "", "location": "", "salary_range": "", "telecommuting": 0,
-            "has_company_logo": 1, "has_questions": 0, "employment_type": "", "required_experience": "",
-            "required_education": "", "industry": "", "function": "", "fraudulent": int(i < n_fraud),
-        })
+        rows.append(
+            {
+                "job_id": i,
+                "title": f"Job {i}",
+                "company_profile": "",
+                "description": f"<p>Desc {i}</p>",
+                "requirements": "",
+                "benefits": "",
+                "location": "",
+                "salary_range": "",
+                "telecommuting": 0,
+                "has_company_logo": 1,
+                "has_questions": 0,
+                "employment_type": "",
+                "required_experience": "",
+                "required_education": "",
+                "industry": "",
+                "function": "",
+                "fraudulent": int(i < n_fraud),
+            }
+        )
     return pd.DataFrame(rows)
 
 

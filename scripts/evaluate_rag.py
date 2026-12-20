@@ -24,6 +24,7 @@ import os
 import warnings
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from ai_service.app.config import get_settings
 from ai_service.app.services.prompt import STANDARD_ADVICE
@@ -40,9 +41,14 @@ LEVEL_LABELS = {"faible": "Faible", "moyen": "Moyen", "eleve": "Élevé"}
 
 async def run_case(case: dict) -> dict:
     """Lance le pipeline complet sur un cas et rassemble ce que Ragas doit juger."""
-    sources, verdict, meta, tokens, error = [], {}, {}, [], None
+    sources: list[dict] = []
+    verdict: dict = {}
+    meta: dict = {}
+    tokens: list[str] = []
+    error: str | None = None
     async for event in query_rag(case["text"]):
-        kind, data = event["type"], event.get("data")
+        kind = event["type"]
+        data: Any = event.get("data")
         if kind == "sources":
             sources = data
         elif kind == "verdict":
@@ -90,6 +96,7 @@ def ragas_faithfulness(results: list[dict], settings) -> list[float | None]:
     os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")  # pas d'envoi de statistiques d'usage
     warnings.filterwarnings("ignore", category=DeprecationWarning)
     from langchain_openai import ChatOpenAI
+    from pydantic import SecretStr
     from ragas import EvaluationDataset, RunConfig, evaluate
     from ragas.llms import LangchainLLMWrapper
     from ragas.metrics import Faithfulness
@@ -97,21 +104,30 @@ def ragas_faithfulness(results: list[dict], settings) -> list[float | None]:
     judge = ChatOpenAI(
         base_url=os.environ.get("RAGAS_LLM_BASE_URL") or settings.llm_base_url,
         model=os.environ.get("RAGAS_LLM_MODEL") or settings.llm_model,
-        api_key=os.environ.get("RAGAS_LLM_API_KEY") or settings.llm_api_key,
+        api_key=SecretStr(os.environ.get("RAGAS_LLM_API_KEY") or settings.llm_api_key),
         temperature=0,
         # Mode JSON d'Ollama : force le juge à répondre au format attendu par Ragas
         model_kwargs={"response_format": {"type": "json_object"}},
     )
     rows = [r for r in results if r["explanation"]]
-    dataset = EvaluationDataset.from_list([
-        {"user_input": "Explique au candidat le niveau de risque de cette offre d'emploi.",
-         "response": r["explanation"], "retrieved_contexts": r["contexts"]}
-        for r in rows
-    ])
-    scores = evaluate(
-        dataset, metrics=[Faithfulness()], llm=LangchainLLMWrapper(judge),
-        run_config=RunConfig(timeout=600, max_workers=1, max_retries=2), show_progress=True,
-    ).to_pandas()["faithfulness"].tolist()
+    dataset = EvaluationDataset.from_list(
+        [
+            {
+                "user_input": "Explique au candidat le niveau de risque de cette offre d'emploi.",
+                "response": r["explanation"],
+                "retrieved_contexts": r["contexts"],
+            }
+            for r in rows
+        ]
+    )
+    result: Any = evaluate(
+        dataset,
+        metrics=[Faithfulness()],
+        llm=LangchainLLMWrapper(judge),
+        run_config=RunConfig(timeout=600, max_workers=1, max_retries=2),
+        show_progress=True,
+    )
+    scores = result.to_pandas()["faithfulness"].tolist()
     by_id = {r["id"]: (None if s != s else float(s)) for r, s in zip(rows, scores, strict=True)}  # NaN -> None
     return [by_id.get(r["id"]) for r in results]
 
@@ -166,8 +182,12 @@ def write_report(results: list[dict], summary: dict, settings) -> None:
             f"| {r['id']} | {'fraude' if r['expected_fraud'] else 'légitime'} | {r['risk_score']:.2f} | "
             f"{LEVEL_LABELS[r['risk_level']]} | {'oui' if r['correct'] else '**non**'} | {f} | {r['note']} |"
         )
-    lines += ["", "La fidélité est calculée par rapport aux faits exactement fournis au LLM : niveau de risque, "
-              "signaux d'alerte et extraits des 3 offres similaires.", ""]
+    lines += [
+        "",
+        "La fidélité est calculée par rapport aux faits exactement fournis au LLM : niveau de risque, "
+        "signaux d'alerte et extraits des 3 offres similaires.",
+        "",
+    ]
     REPORT.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -193,8 +213,9 @@ def main() -> None:
             r["faithfulness"] = score
 
     summary = summarise(results)
-    RESULTS.write_text(json.dumps({"summary": summary, "cases": results}, ensure_ascii=False, indent=2),
-                       encoding="utf-8")
+    RESULTS.write_text(
+        json.dumps({"summary": summary, "cases": results}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     write_report(results, summary, settings)
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"\nRapport écrit dans {REPORT.relative_to(ROOT)}")

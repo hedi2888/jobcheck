@@ -95,14 +95,16 @@ def main() -> None:
                 precisions.append(sum(f == label for _, f in neighbours) / len(neighbours))
                 if label:
                     fraud_hits.append(any(f for _, f in neighbours))
-            results.append({
-                "Stratégie": strategy,
-                "Taille / chevauchement (tokens)": "{} / {}".format(*STRATEGIES[strategy]),
-                "Chunks indexés": n_chunks,
-                "Précision@10": f"{sum(precisions) / len(precisions):.2f}",
-                "Fraude repérée@10": f"{sum(fraud_hits)}/{len(fraud_hits)}",
-                "Latence moyenne (ms)": f"{sum(latencies) / len(latencies):.1f}",
-            })
+            results.append(
+                {
+                    "Stratégie": strategy,
+                    "Taille / chevauchement (tokens)": "{} / {}".format(*STRATEGIES[strategy]),
+                    "Chunks indexés": n_chunks,
+                    "Précision@10": f"{sum(precisions) / len(precisions):.2f}",
+                    "Fraude repérée@10": f"{sum(fraud_hits)}/{len(fraud_hits)}",
+                    "Latence moyenne (ms)": f"{sum(latencies) / len(latencies):.1f}",
+                }
+            )
 
     table = pd.DataFrame(results)
     print("\n" + table.to_string(index=False))

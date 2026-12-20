@@ -43,12 +43,20 @@ def _retrieve(query: str, settings: Settings) -> list[Neighbour]:
     """Partie synchrone (base + modèles), exécutée dans un thread pour ne pas bloquer l'API."""
     from scripts.db import connect
 
-    embedder, reranker = _models(settings.embedding_model, settings.reranker_model,
-                                 settings.rag_mode == "hybrid_rerank")
+    embedder, reranker = _models(
+        settings.embedding_model, settings.reranker_model, settings.rag_mode == "hybrid_rerank"
+    )
     with connect() as conn:
         return find_neighbours(
-            conn, embedder, query, settings.chunk_strategy, mode=settings.rag_mode, reranker=reranker,
-            candidates=settings.candidates, neighbours=settings.neighbours, rrf_k=settings.rrf_k,
+            conn,
+            embedder,
+            query,
+            settings.chunk_strategy,
+            mode=settings.rag_mode,
+            reranker=reranker,
+            candidates=settings.candidates,
+            neighbours=settings.neighbours,
+            rrf_k=settings.rrf_k,
         )
 
 
@@ -91,16 +99,19 @@ async def query_rag(
     signals = detect_signals(query)
     score, level = risk_score([n.fraudulent for n in neighbours], signals)
     timings["scoring_ms"] = round((time.perf_counter() - t) * 1000)
-    yield {"type": "verdict", "data": {"risk_score": score, "risk_level": level,
-                                       "signals": [asdict(s) for s in signals]}}
+    yield {
+        "type": "verdict",
+        "data": {"risk_score": score, "risk_level": level, "signals": [asdict(s) for s in signals]},
+    }
 
     # 3. Explication par le LLM, en streaming
     t = time.perf_counter()
     ttft_ms = None
     explanation: list[str] = []
     try:
-        async for piece in llm.stream_chat(build_messages(query, score, level, signals, neighbours),
-                                           max_tokens=settings.llm_max_tokens):
+        async for piece in llm.stream_chat(
+            build_messages(query, score, level, signals, neighbours), max_tokens=settings.llm_max_tokens
+        ):
             if ttft_ms is None:
                 ttft_ms = round((time.perf_counter() - start) * 1000)
             explanation.append(piece)
@@ -110,13 +121,16 @@ async def query_rag(
     timings["llm_ms"] = round((time.perf_counter() - t) * 1000)
 
     text = "".join(explanation)
-    yield {"type": "metadata", "data": {
-        **timings,
-        "total_ms": round((time.perf_counter() - start) * 1000),
-        "ttft_ms": ttft_ms,
-        "model": settings.llm_model,
-        "rag_mode": settings.rag_mode,
-        "output_chunks": len(explanation),
-        "invalid_citations": invalid_citations(text, len(neighbours)),
-    }}
+    yield {
+        "type": "metadata",
+        "data": {
+            **timings,
+            "total_ms": round((time.perf_counter() - start) * 1000),
+            "ttft_ms": ttft_ms,
+            "model": settings.llm_model,
+            "rag_mode": settings.rag_mode,
+            "output_chunks": len(explanation),
+            "invalid_citations": invalid_citations(text, len(neighbours)),
+        },
+    }
     yield {"type": "done"}

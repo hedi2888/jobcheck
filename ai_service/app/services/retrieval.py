@@ -108,7 +108,9 @@ def rerank(reranker, text: str, candidates: list[Neighbour]) -> list[Neighbour]:
     scores = reranker.predict([(text[:MAX_QUERY_CHARS], n.content) for n in candidates])
     for n, s in zip(candidates, scores, strict=True):
         n.rerank_score = float(s)
-    return sorted(candidates, key=lambda n: n.rerank_score, reverse=True)
+    return sorted(
+        candidates, key=lambda n: n.rerank_score if n.rerank_score is not None else float("-inf"), reverse=True
+    )
 
 
 def find_neighbours(

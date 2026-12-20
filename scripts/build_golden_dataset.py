@@ -63,13 +63,15 @@ def sample_test_offers(test: pd.DataFrame, per_class: int, seed: int) -> list[di
     for label in (1, 0):
         rows = test[test["fraudulent"] == label].sample(n=per_class, random_state=seed)
         for r in rows.itertuples():
-            cases.append({
-                "id": f"test-{int(r.job_id)}",
-                "job_id": int(r.job_id),
-                "expected_fraud": bool(label),
-                "note": "Offre du jeu de test (étiquette Kaggle)",
-                "text": str(r.document),
-            })
+            cases.append(
+                {
+                    "id": f"test-{int(r.job_id)}",
+                    "job_id": int(r.job_id),
+                    "expected_fraud": bool(label),
+                    "note": "Offre du jeu de test (étiquette Kaggle)",
+                    "text": str(r.document),
+                }
+            )
     return cases
 
 

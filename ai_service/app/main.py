@@ -47,8 +47,9 @@ async def lifespan(app: FastAPI):
     app.state.models_loaded = False
     try:
         # Chargement unique des modèles : les requêtes suivantes ne paient plus ce temps.
-        await asyncio.to_thread(rag_engine._models, settings.embedding_model, settings.reranker_model,
-                                settings.rag_mode == "hybrid_rerank")
+        await asyncio.to_thread(
+            rag_engine._models, settings.embedding_model, settings.reranker_model, settings.rag_mode == "hybrid_rerank"
+        )
         app.state.models_loaded = True
     except Exception as exc:  # le service démarre quand même ; /health le signale
         print(f"[ai_service] modèles non chargés : {exc}")
@@ -65,8 +66,11 @@ def create_app(load_models: bool = True) -> FastAPI:
 
     @app.post("/analyze/stream")
     async def analyze_stream(request: AnalyzeRequest) -> StreamingResponse:
-        return StreamingResponse(event_stream(request.offer_text), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        return StreamingResponse(
+            event_stream(request.offer_text),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     return app
 

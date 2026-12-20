@@ -30,8 +30,9 @@ Règles strictes :
 - Termine par cette phrase exacte, une seule fois : « {STANDARD_ADVICE} »"""
 
 
-def build_messages(offer_text: str, risk_score: float, risk_level: str,
-                   signals: Sequence[Signal], neighbours: Sequence[Neighbour]) -> list[dict]:
+def build_messages(
+    offer_text: str, risk_score: float, risk_level: str, signals: Sequence[Signal], neighbours: Sequence[Neighbour]
+) -> list[dict]:
     if signals:
         signal_lines = "\n".join(f"- {s.label} (extrait : « {s.evidence} »)" for s in signals)
     else:

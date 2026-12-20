@@ -43,8 +43,15 @@ def evaluate(conn, embedder, reranker, queries: pd.DataFrame, mode: str, setting
 
         start = time.perf_counter()
         neighbours = find_neighbours(
-            conn, embedder, text, settings.chunk_strategy, mode=mode, reranker=reranker,
-            candidates=settings.candidates, neighbours=settings.neighbours, rrf_k=settings.rrf_k,
+            conn,
+            embedder,
+            text,
+            settings.chunk_strategy,
+            mode=mode,
+            reranker=reranker,
+            candidates=settings.candidates,
+            neighbours=settings.neighbours,
+            rrf_k=settings.rrf_k,
         )
         latencies.append((time.perf_counter() - start) * 1000)
 

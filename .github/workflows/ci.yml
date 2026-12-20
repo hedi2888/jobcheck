@@ -23,12 +23,29 @@ jobs:
       - name: Linter (Ruff)
         run: ruff check .
 
+      - name: Format du code (Ruff)
+        run: ruff format --check .
+
+      - name: Typage (mypy)
+        run: mypy
+
       - name: Générer le découpage base / test depuis l'échantillon commité
         run: |
           if [ -f data/raw/jobcheck_sample.csv ]; then python scripts/prepare_data.py; fi
 
-      - name: Tests (Pytest)
-        run: pytest -v
+      - name: Tests et couverture (Pytest, minimum 80 %)
+        run: pytest --cov --cov-report=term --cov-report=xml --durations=5
+
+      - name: Qualité du RAG (fidélité Ragas, rappel, citations)
+        run: python -m scripts.check_quality
+
+      - name: Rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: coverage.xml
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend (React + TypeScript)

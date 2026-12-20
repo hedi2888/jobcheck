@@ -10,8 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.database import Analysis, AuditLog, CitedOffer
 
-SOURCE_FIELDS = ("rank", "job_id", "fraudulent", "excerpt", "dense_score", "sparse_score", "rrf_score",
-                 "rerank_score")
+SOURCE_FIELDS = ("rank", "job_id", "fraudulent", "excerpt", "dense_score", "sparse_score", "rrf_score", "rerank_score")
 AUDIT_STEPS = {"retrieval_ms": "retrieval", "scoring_ms": "scoring", "llm_ms": "llm", "total_ms": "total"}
 
 
@@ -63,9 +62,16 @@ class AnalysisRecorder:
 
     def audit_logs(self) -> list[AuditLog]:
         model = self.metadata.get("model")
-        return [AuditLog(analysis_id=self.id, step=step, latency_ms=int(self.metadata[key]),
-                         model=model if step == "llm" else None)
-                for key, step in AUDIT_STEPS.items() if self.metadata.get(key) is not None]
+        return [
+            AuditLog(
+                analysis_id=self.id,
+                step=step,
+                latency_ms=int(self.metadata[key]),
+                model=model if step == "llm" else None,
+            )
+            for key, step in AUDIT_STEPS.items()
+            if self.metadata.get(key) is not None
+        ]
 
 
 async def save(session: AsyncSession, recorder: AnalysisRecorder) -> Analysis:

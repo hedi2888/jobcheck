@@ -11,7 +11,7 @@ from scripts.db import load_env
 def to_async_url(url: str) -> str:
     """postgresql://... -> postgresql+asyncpg://... (pilote asynchrone, compatible Windows)."""
     if url.startswith("postgresql://"):
-        return "postgresql+asyncpg://" + url[len("postgresql://"):]
+        return "postgresql+asyncpg://" + url[len("postgresql://") :]
     return url
 
 
