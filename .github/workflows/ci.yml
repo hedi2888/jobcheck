@@ -73,3 +73,38 @@ jobs:
 
       - name: Build (TypeScript strict)
         run: npm run build
+
+  docker:
+    name: Images Docker (build + démarrage)
+    runs-on: ubuntu-latest
+    needs: [quality, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Variables de la base de test
+        run: |
+          printf 'POSTGRES_USER=jobcheck\nPOSTGRES_PASSWORD=ci_password\nPOSTGRES_DB=jobcheck\n' > .env
+
+      - name: Construire les 3 images (API, microservice IA, interface)
+        run: docker compose -f docker-compose.prod.yml build
+
+      - name: Taille des images
+        run: docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep jobcheck
+
+      - name: Démarrer toute la stack et attendre les healthchecks
+        run: docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 180
+
+      - name: Tests de fumée (Nginx → API → base)
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          curl -fsS "http://localhost:3000/api/v1/history?limit=1"
+          docker compose -f docker-compose.prod.yml exec -T backend \
+            python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health').read().decode())"
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 80
+
+      - name: Arrêter
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down -v
