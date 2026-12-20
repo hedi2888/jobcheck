@@ -13,8 +13,11 @@ MAX_OFFER_CHARS = 20_000
 
 
 class AnalyzeRequest(BaseModel):
-    offer_text: str = Field(min_length=MIN_OFFER_CHARS, max_length=MAX_OFFER_CHARS,
-                            description="Texte complet de l'offre d'emploi, collé par le candidat")
+    offer_text: str = Field(
+        min_length=MIN_OFFER_CHARS,
+        max_length=MAX_OFFER_CHARS,
+        description="Texte complet de l'offre d'emploi, collé par le candidat",
+    )
     session_id: uuid.UUID | None = Field(None, description="Identifiant de la session du navigateur (historique)")
 
     @field_validator("offer_text")
@@ -24,9 +27,13 @@ class AnalyzeRequest(BaseModel):
             raise ValueError(f"l'offre doit contenir au moins {MIN_OFFER_CHARS} caractères utiles")
         return value.strip()
 
-    model_config = ConfigDict(json_schema_extra={"example": {
-        "offer_text": "Work from home and earn 5000 dollars a week. Pay a small registration fee on WhatsApp.",
-    }})
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "offer_text": "Work from home and earn 5000 dollars a week. Pay a small registration fee on WhatsApp.",
+            }
+        }
+    )
 
 
 class SignalDTO(BaseModel):

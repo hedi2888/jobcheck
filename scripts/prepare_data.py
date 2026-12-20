@@ -83,10 +83,7 @@ def make_sample(full_csv: Path, n_legit: int, seed: int) -> pd.DataFrame:
 
 def stratified_split(df: pd.DataFrame, test_size: float, seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Découpage base / test qui conserve la proportion de fraudes des deux côtés."""
-    test_parts = [
-        group.sample(frac=test_size, random_state=seed)
-        for _, group in df.groupby(LABEL_COLUMN)
-    ]
+    test_parts = [group.sample(frac=test_size, random_state=seed) for _, group in df.groupby(LABEL_COLUMN)]
     test = pd.concat(test_parts)
     index = df.drop(test.index)
     return index.reset_index(drop=True), test.sort_values(ID_COLUMN).reset_index(drop=True)
@@ -109,10 +106,7 @@ def main() -> None:
 
     if not SAMPLE_CSV.exists():
         if not FULL_CSV.exists():
-            raise SystemExit(
-                f"Fichier introuvable : {FULL_CSV}\n"
-                "Téléchargez le CSV Kaggle (voir data/raw/README.md)."
-            )
+            raise SystemExit(f"Fichier introuvable : {FULL_CSV}\nTéléchargez le CSV Kaggle (voir data/raw/README.md).")
         sample = make_sample(FULL_CSV, args.n_legit, args.seed)
         sample.to_csv(SAMPLE_CSV, index=False)
         print(f"Échantillon créé : {SAMPLE_CSV.relative_to(ROOT)} ({len(sample)} offres)")

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -38,7 +39,8 @@ def load_text(args: argparse.Namespace) -> tuple[str, str | None]:
 
 async def run(text: str) -> None:
     async for event in query_rag(text):
-        kind, data = event["type"], event.get("data")
+        kind = event["type"]
+        data: Any = event.get("data")
         if kind == "sources":
             print("\nOffres similaires :")
             for s in data:

@@ -17,16 +17,23 @@ class LLMError(RuntimeError):
 
 
 class LLMClient:
-    def __init__(self, base_url: str, model: str, api_key: str = "ollama", timeout: float = 120.0,
-                 transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str = "ollama",
+        timeout: float = 120.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.timeout = timeout
         self.transport = transport  # remplacé par un faux transport dans les tests
 
-    async def stream_chat(self, messages: list[dict], max_tokens: int = 220,
-                          temperature: float = 0.1) -> AsyncIterator[str]:
+    async def stream_chat(
+        self, messages: list[dict], max_tokens: int = 220, temperature: float = 0.1
+    ) -> AsyncIterator[str]:
         """Envoie la conversation et renvoie le texte morceau par morceau (tokens)."""
         payload = {
             "model": self.model,
@@ -38,15 +45,16 @@ class LLMClient:
         headers = {"Authorization": f"Bearer {self.api_key}"}
         try:
             async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
-                async with client.stream("POST", f"{self.base_url}/chat/completions",
-                                         json=payload, headers=headers) as response:
+                async with client.stream(
+                    "POST", f"{self.base_url}/chat/completions", json=payload, headers=headers
+                ) as response:
                     if response.status_code != 200:
                         body = (await response.aread()).decode(errors="replace")[:300]
                         raise LLMError(f"HTTP {response.status_code} : {body}")
                     async for line in response.aiter_lines():
                         if not line.startswith("data:"):
                             continue
-                        data = line[len("data:"):].strip()
+                        data = line[len("data:") :].strip()
                         if data == "[DONE]":
                             break
                         choices = json.loads(data).get("choices") or [{}]

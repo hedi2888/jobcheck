@@ -13,8 +13,9 @@ class AIServiceUnavailable(RuntimeError):
 
 
 class AIClient:
-    def __init__(self, base_url: str, timeout: float = 120.0,
-                 transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self, base_url: str, timeout: float = 120.0, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.transport = transport
@@ -41,7 +42,7 @@ class AIClient:
                     data_lines: list[str] = []
                     async for line in response.aiter_lines():
                         if line.startswith("data:"):
-                            data_lines.append(line[len("data:"):].strip())
+                            data_lines.append(line[len("data:") :].strip())
                         elif line == "" and data_lines:  # ligne vide = fin d'un événement SSE
                             yield json.loads("\n".join(data_lines))
                             data_lines = []

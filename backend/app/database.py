@@ -36,8 +36,9 @@ class Analysis(Base):
     total_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
-    sources: Mapped[list[CitedOffer]] = relationship(back_populates="analysis", cascade="all, delete-orphan",
-                                                     order_by="CitedOffer.rank", lazy="selectin")
+    sources: Mapped[list[CitedOffer]] = relationship(
+        back_populates="analysis", cascade="all, delete-orphan", order_by="CitedOffer.rank", lazy="selectin"
+    )
 
 
 class CitedOffer(Base):
@@ -61,8 +62,7 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    analysis_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("analyses.id", ondelete="SET NULL"),
-                                                          index=True)
+    analysis_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("analyses.id", ondelete="SET NULL"), index=True)
     step: Mapped[str] = mapped_column(String(20))  # retrieval | scoring | llm | total
     latency_ms: Mapped[int] = mapped_column(Integer)
     model: Mapped[str | None] = mapped_column(String(100))

@@ -1,8 +1,18 @@
 """Tests unitaires de la fusion RRF, du reranking et du score de risque (sans base ni modèle)."""
 
+from unittest.mock import MagicMock
+
 import pytest
 
-from ai_service.app.services.retrieval import Neighbour, rerank, rrf_fuse
+from ai_service.app.services.retrieval import (
+    MAX_QUERY_CHARS,
+    Neighbour,
+    dense_search,
+    find_neighbours,
+    rerank,
+    rrf_fuse,
+    sparse_search,
+)
 from ai_service.app.services.scoring import (
     detect_signals,
     neighbour_fraud_share,
@@ -16,6 +26,7 @@ def row(chunk_id, job_id, fraudulent=False, score=1.0):
 
 
 # ---------- Fusion RRF ----------
+
 
 def test_rrf_offer_found_by_both_voices_comes_first():
     dense = [row(1, 10), row(2, 20), row(3, 30)]
@@ -47,6 +58,7 @@ def test_rrf_cites_the_dense_chunk_when_both_voices_find_the_offer():
 
 # ---------- Reranking ----------
 
+
 class FakeReranker:
     def predict(self, pairs):
         return [len(chunk) for _, chunk in pairs]  # le chunk le plus long gagne
@@ -64,6 +76,7 @@ def test_rerank_empty_list():
 
 
 # ---------- Signaux d'alerte ----------
+
 
 def codes(text):
     return {s.code for s in detect_signals(text)}
@@ -100,6 +113,7 @@ def test_signal_keeps_evidence():
 
 
 # ---------- Score de risque ----------
+
 
 def test_fraud_share_weights_first_neighbours_more():
     assert neighbour_fraud_share([True, False]) > neighbour_fraud_share([False, True])
@@ -142,3 +156,72 @@ def test_other_signals_do_not_force_high_risk():
     text = " ".join(["Work from home with a detailed job description for our support team."] * 10)
     score, level = risk_score([False] * 10, detect_signals(text))
     assert level == "faible"
+
+
+# ---------- Requêtes SQL et modes de recherche (base simulée) ----------
+
+
+def fake_embedder():
+    embedder = MagicMock()
+    embedder.encode.return_value = [0.1, 0.2]
+    return embedder
+
+
+def test_dense_search_keeps_the_best_chunk_of_each_offer(fake_conn):
+    conn = fake_conn([row(1, 100), row(2, 100), row(3, 200)])
+    offers = dense_search(conn, fake_embedder(), "offre", "tokens_256", k=50)
+    assert [r[1] for r in offers] == [100, 200]
+    sql, params = conn.cursor_mock.execute.call_args_list[-1].args
+    assert "embedding <=>" in sql and "split = 'index'" in sql
+    assert params["strategy"] == "tokens_256" and params["k"] == 50
+
+
+def test_dense_search_raises_hnsw_ef_search_to_k(fake_conn):
+    conn = fake_conn()
+    dense_search(conn, fake_embedder(), "offre", "tokens_256", k=100)
+    assert conn.cursor_mock.execute.call_args_list[0].args[0] == "SET LOCAL hnsw.ef_search = 100"
+
+
+def test_long_offers_are_truncated_before_embedding(fake_conn):
+    embedder = fake_embedder()
+    dense_search(fake_conn(), embedder, "x" * (MAX_QUERY_CHARS + 500), "tokens_256")
+    assert len(embedder.encode.call_args.args[0]) == MAX_QUERY_CHARS
+
+
+def test_sparse_search_uses_full_text_or_query(fake_conn):
+    conn = fake_conn([row(7, 300), row(8, 300)])
+    assert [r[1] for r in sparse_search(conn, "registration fee", "tokens_256")] == [300]
+    sql, params = conn.cursor_mock.execute.call_args.args
+    assert "' | '" in sql and "ts_rank" in sql and "@@" in sql
+    assert params["text"] == "registration fee"
+
+
+@pytest.mark.parametrize("mode", ["dense", "sparse", "hybrid"])
+def test_find_neighbours_modes_return_at_most_n_offers(fake_conn, mode):
+    rows = [row(i, i, fraudulent=i % 2 == 0) for i in range(1, 16)]
+    result = find_neighbours(fake_conn(rows), fake_embedder(), "offre", "tokens_256", mode=mode, neighbours=10)
+    assert len(result) == 10 and all(isinstance(n, Neighbour) for n in result)
+
+
+def test_find_neighbours_hybrid_rerank_uses_the_cross_encoder(fake_conn):
+    rows = [row(i, i) for i in range(1, 6)]
+    reranker = MagicMock()
+    reranker.predict.side_effect = lambda pairs: [float(i) for i in range(len(pairs))]  # le dernier gagne
+    result = find_neighbours(
+        fake_conn(rows),
+        fake_embedder(),
+        "offre",
+        "tokens_256",
+        mode="hybrid_rerank",
+        reranker=reranker,
+        candidates=5,
+        neighbours=3,
+    )
+    assert len(result) == 3 and result[0].rerank_score == 4.0
+
+
+def test_find_neighbours_rejects_rerank_without_model_and_unknown_mode(fake_conn):
+    with pytest.raises(ValueError, match="reranker"):
+        find_neighbours(fake_conn(), fake_embedder(), "offre", "tokens_256", mode="hybrid_rerank")
+    with pytest.raises(ValueError, match="mode inconnu"):
+        find_neighbours(fake_conn(), fake_embedder(), "offre", "tokens_256", mode="magique")

@@ -7,6 +7,33 @@ requires-python = ">=3.11"
 [tool.pytest.ini_options]
 testpaths = ["tests", "backend/tests"]
 pythonpath = ["."]
+asyncio_mode = "auto"                      # pytest-asyncio : les tests `async def` tournent sans décorateur
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+# Couverture du code applicatif livré : microservice IA, API principale et modules de données testables.
+# Exclus : les 5 scripts en ligne de commande qui ne font qu'appeler la vraie base ou les vrais modèles
+# (ingestion, recherche, analyse, benchmarks). Ils sont lancés à la main et leurs résultats sont dans docs/.
+source = ["ai_service", "backend", "scripts"]
+omit = [
+    "backend/tests/*",
+    "scripts/ingest.py",
+    "scripts/search.py",
+    "scripts/analyze.py",
+    "scripts/benchmark_chunking.py",
+    "scripts/benchmark_retrieval.py",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.mypy]
+files = ["ai_service", "backend/app", "scripts"]
+ignore_missing_imports = true               # pandas, sentence-transformers, ragas n'ont pas de types
+warn_unused_ignores = true
 
 [tool.ruff]
 line-length = 120
