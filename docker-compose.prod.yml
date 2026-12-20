@@ -1,0 +1,94 @@
+# JobCheck — toute l'application en une commande (séance 7).
+#
+#   docker compose down                                         # arrête la stack de développement
+#   docker compose -f docker-compose.prod.yml up -d --build     # construit et lance tout
+#   → http://localhost:3000
+#
+# La base garde ses données : même projet (jobcheck) et même volume (postgres_data) qu'en développement.
+# Le LLM reste Ollama sur la machine hôte, joint par host.docker.internal.
+name: jobcheck
+
+x-database-url: &database-url postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Ouvert seulement sur la machine (pour l'ingestion et Adminer), pas sur le réseau
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Le volume de développement est réutilisé : offres, chunks et historique sont conservés.
+      # Sur une base neuve, l'extension vector et les tables viennent de `python -m scripts.ingest`
+      # et de l'API (create_all) : aucun script d'initialisation n'est nécessaire.
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ai_service:
+    build:
+      context: .
+      dockerfile: ai_service/Dockerfile
+      args:
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+    image: jobcheck-ai:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *database-url
+      LLM_BASE_URL: ${LLM_BASE_URL_DOCKER:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # nécessaire sous Linux, sans effet sous Docker Desktop
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend-net]
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: jobcheck-api:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *database-url
+      AI_SERVICE_URL: http://ai_service:8001
+      CORS_ORIGINS: http://localhost:${APP_PORT:-3000}
+    depends_on:
+      db:
+        condition: service_healthy
+      ai_service:
+        condition: service_healthy
+    networks: [backend-net]
+
+  frontend:
+    build:
+      context: ./frontend
+    image: jobcheck-web:latest
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [backend-net]
+
+volumes:
+  postgres_data:
+
+networks:
+  backend-net:
+    driver: bridge
