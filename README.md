@@ -119,10 +119,10 @@ Chaque Pull Request est relue et validée par l'autre membre avant fusion dans `
 
 | Séance | Objectif | Statut |
 | --- | --- | --- |
-| S1 | Cadrage, dépôt, données, Docker pgvector | En cours |
-| S2 | Ingestion, chunking, indexation, recherche top-k | À faire |
-| S3 | Retrieval hybride + RRF, reranker, golden dataset, Ragas | À faire |
-| S4 | API FastAPI async, Pydantic v2, SSE, persistance | À faire |
-| S5 | Frontend React | À faire |
-| S6 | CI/CD, évaluation continue | À faire |
-| S7 | Soutenance finale | À faire |
+| S1 | Cadrage, dépôt, données, Docker pgvector | Réalisé |
+| S2 | Ingestion, chunking, indexation, recherche top-k | Réalisé |
+| S3 | Retrieval hybride + RRF, reranker, golden dataset, Ragas | Réalisé |
+| S4 | API FastAPI async, Pydantic v2, SSE, persistance | Réalisé |
+| S5 | Frontend React | Réalisé |
+| S6 | CI/CD, évaluation continue | Réalisé |
+| S7 | Soutenance finale | Réalisé |
